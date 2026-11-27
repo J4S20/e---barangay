@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e-Barangay Portal | Official Local Government Service System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        civic: {
+                            950: '#08182E',
+                            900: '#0F294A',
+                            800: '#163A68',
+                            700: '#1E4E8C',
+                            50: '#F0F5FA',
+                        },
+                        gold: {
+                            500: '#D97706',
+                            400: '#F59E0B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #certificateModal, #certificatePrintable, #certificatePrintable * {
+                visibility: visible;
+            }
+            #certificateModal {
+                position: fixed;
+                inset: 0;
+                background: white !important;
+                padding: 0 !important;
+            }
+            #certificatePrintable {
+                box-shadow: none !important;
+                border: 2px solid #0F294A !important;
+                margin: 0 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Institutional Navigation Header -->
+    <header class="bg-civic-900 text-white sticky top-0 z-40 shadow-md border-b border-civic-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <!-- Official LGU Brand Identity -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-white/10 border border-amber-400/50 flex items-center justify-center text-amber-400 shadow-sm">
+                            <i class="fa-solid fa-landmark text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-lg tracking-tight text-white">e-Barangay<span class="text-amber-400 font-extrabold">PH</span></span>
+                                <span class="text-[10px] uppercase tracking-widest font-semibold bg-white/10 text-slate-200 border border-white/20 px-2 py-0.5 rounded">Official Portal</span>
+                            </div>
+                            <p class="text-xs text-slate-300">Republic of the Philippines • Municipality of Mandaon • Brgy. Poblacion</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Administrative Tier Switcher -->
+                <nav aria-label="Portal Role Switcher" class="flex items-center bg-civic-950/70 p-1 rounded-xl border border-civic-800 overflow-x-auto">
+                    <button onclick="switchRole('resident')" id="btn-role-resident"
+                        class="role-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-white text-civic-900 shadow-sm">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span>Citizen Portal</span>
+                    </button>
+                    <button onclick="switchRole('staff')" id="btn-role-staff"
+                        class="role-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-user-tie"></i>
+                        <span>Barangay Secretary</span>
+                        <span id="nav-pending-badge" class="hidden bg-amber-400 text-civic-950 text-[11px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchRole('admin')" id="btn-role-admin"
+                        class="role-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Punong Barangay & Verification</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- System Toast Notification Stack -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Portal Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- TIER 1: CITIZEN PORTAL                                                -->
+        <!-- ===================================================================== -->
+        <section id="view-resident" class="space-y-6">
+            <!-- Citizen Profile & Registration Banner -->
+            <div class="bg-civic-900 rounded-2xl p-6 text-white shadow-sm border border-civic-800 relative overflow-hidden">
+                <div class="absolute right-4 top-2 opacity-[0.06] pointer-events-none">
+                    <i class="fa-solid fa-building-columns text-[150px]"></i>
+                </div>
+                <div id="citizenBannerContent" class="relative z-10">
+                    <!-- Rendered dynamically based on whether citizen profile is registered -->
+                </div>
+            </div>
+
+            <!-- Official Document Services Catalog -->
+            <div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3.5">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Barangay Document & Certification Services</h2>
+                        <p class="text-xs text-slate-500">Select an official issuance below to begin your digital application.</p>
+                    </div>
+                    <span class="text-xs font-medium text-slate-500">Standard Processing: 1 Business Day</span>
+                </div>
+                <div id="serviceCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- Two-Column Workspace: Applications & Blotter | Advisories & Hotlines -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left 2 Columns -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Document Applications Tracker -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">Document Applications</h2>
+                                <p class="text-xs text-slate-500">Track verification progress and download issued QR certificates</p>
+                            </div>
+                            <button onclick="openRequestModal()" class="text-xs font-semibold text-civic-900 hover:bg-civic-50 border border-slate-300 px-3.5 py-2 rounded-xl transition">
+                                + New Application
+                            </button>
+                        </div>
+                        <div id="residentRequestsList" class="space-y-3.5">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Incident & Blotter Reporting Section -->
+                    <div id="blotterSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">Incident & Community Blotter Filing</h2>
+                                <p class="text-xs text-slate-500">Report public infrastructure concerns, disturbances, or disputes to the Barangay Desk.</p>
+                            </div>
+                            <button onclick="openBlotterModal()" class="bg-civic-900 hover:bg-civic-800 text-white font-semibold px-4 py-2 rounded-xl text-xs transition flex items-center gap-2 self-start sm:self-auto">
+                                <i class="fa-solid fa-file-pen"></i> File Incident Report
+                            </button>
+                        </div>
+
+                        <div id="residentBlotterList" class="space-y-2.5">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Official Advisories & Emergency Directory -->
+                <div class="space-y-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-base font-bold text-slate-900">Official Public Advisories</h2>
+                            <span class="text-[11px] font-semibold bg-civic-50 text-civic-900 border border-slate-200 px-2.5 py-0.5 rounded-full">Brgy. Poblacion</span>
+                        </div>
+                        <div class="space-y-3.5">
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="flex items-center justify-between text-[11px] font-bold text-amber-700 mb-1">
+                                    <span>DISASTER RISK REDUCTION</span>
+                                    <span>Active</span>
+                                </div>
+                                <h4 class="font-bold text-sm text-slate-900">Drainage Inspection & Weather Readiness</h4>
+                                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Residents across all Puroks are advised to keep waterways clear and monitor official MDRRMO bulletins.</p>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="flex items-center justify-between text-[11px] font-bold text-civic-700 mb-1">
+                                    <span>HEALTH & SOCIAL SERVICES</span>
+                                    <span>Schedule</span>
+                                </div>
+                                <h4 class="font-bold text-sm text-slate-900">Barangay Health Center Consultation Hours</h4>
+                                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Outpatient checkups, maternal care, and senior citizen maintenance dispensing operate Monday–Friday, 8:00 AM – 5:00 PM.</p>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="flex items-center justify-between text-[11px] font-bold text-emerald-700 mb-1">
+                                    <span>REPUBLIC ACT NO. 11261</span>
+                                    <span>Fee Exemption</span>
+                                </div>
+                                <h4 class="font-bold text-sm text-slate-900">First-Time Jobseekers Assistance Act</h4>
+                                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Qualified first-time job applicants are exempted from barangay certification fees upon submission of an Oath of Undertaking.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Emergency Directory -->
+                    <div class="bg-civic-900 text-white rounded-2xl p-5 shadow-sm border border-civic-800">
+                        <h3 class="font-bold text-xs uppercase tracking-wider text-amber-400 mb-3">Municipal & Barangay Emergency Desk</h3>
+                        <ul class="space-y-2.5 text-xs sm:text-sm">
+                            <li class="flex justify-between items-center border-b border-civic-800 pb-2">
+                                <span class="text-slate-300">Barangay Tanod Operations</span>
+                                <span class="font-mono font-semibold text-white">0917-842-0101</span>
+                            </li>
+                            <li class="flex justify-between items-center border-b border-civic-800 pb-2">
+                                <span class="text-slate-300">Municipal Health / RHU</span>
+                                <span class="font-mono font-semibold text-white">0918-842-0202</span>
+                            </li>
+                            <li class="flex justify-between items-center">
+                                <span class="text-slate-300">National Emergency / BFP</span>
+                                <span class="font-mono font-semibold text-white">911</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TIER 2: BARANGAY SECRETARY DASHBOARD                                  -->
+        <!-- ===================================================================== -->
+        <section id="view-staff" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Office of the Barangay Secretary</h1>
+                    <p class="text-sm text-slate-500">Application verification queue, official certificate issuance, blotter case management, and resident registry.</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs bg-white border border-slate-200 px-3.5 py-2 rounded-xl shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span class="font-semibold text-slate-700">Active Desk: Barangay Secretariat</span>
+                </div>
+            </div>
+
+            <!-- Operational Metrics -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending Verification</p>
+                        <p id="kpi-pending" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Awaiting review</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Issued Certificates</p>
+                        <p id="kpi-approved" class="text-3xl font-extrabold text-emerald-700 mt-1">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Digitally signed</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-file-circle-check"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Blotter Cases</p>
+                        <p id="kpi-blotters" class="text-3xl font-extrabold text-civic-900 mt-1">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Open / Under Lupon</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-civic-50 text-civic-900 border border-slate-200 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Registered Citizens</p>
+                        <p id="kpi-residents" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                        <p class="text-xs text-slate-400 mt-1">Verified RBI records</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-address-book"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Document Request Verification Queue -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Document Application Verification Queue</h2>
+                        <p class="text-xs text-slate-500">Review citizen applications, verify payment references, and issue serialized QR certificates.</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="staffSearchInput" oninput="renderStaffTable()" placeholder="Search applicant or control number"
+                                class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800 w-full sm:w-60">
+                        </div>
+                        <select id="staffStatusFilter" onchange="renderStaffTable()"
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-civic-800">
+                            <option value="ALL">All Applications</option>
+                            <option value="Pending">Pending Review</option>
+                            <option value="Approved">Approved & Issued</option>
+                            <option value="Returned">Returned with Remarks</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-4">Control No. / Date</th>
+                                <th class="py-3.5 px-4">Applicant</th>
+                                <th class="py-3.5 px-4">Document & Purpose</th>
+                                <th class="py-3.5 px-4">Fee & Reference</th>
+                                <th class="py-3.5 px-4">Status</th>
+                                <th class="py-3.5 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="staffRequestsTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Two-Column Management: Resident Registry (RBI) & Blotter Docket -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Registry of Barangay Inhabitants (RBI) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-slate-200 flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Registry of Barangay Inhabitants (RBI)</h2>
+                            <p class="text-xs text-slate-500">Verified citizen records on file</p>
+                        </div>
+                        <button onclick="openProfileModal('staff')" class="bg-civic-900 hover:bg-civic-800 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">
+                            + Register Citizen
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Citizen ID & Name</th>
+                                    <th class="py-3 px-4">Purok / Sector</th>
+                                    <th class="py-3 px-4 text-right">Contact</th>
+                                </tr>
+                            </thead>
+                            <tbody id="residentRegistryTableBody" class="divide-y divide-slate-100 text-xs">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Blotter & Lupon Case Docket -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-slate-200">
+                        <h2 class="text-base font-bold text-slate-900">Blotter & Lupon Case Docket</h2>
+                        <p class="text-xs text-slate-500">Manage filed complaints and mediation schedules</p>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Case No.</th>
+                                    <th class="py-3 px-4">Complainant & Issue</th>
+                                    <th class="py-3 px-4 text-right">Disposition</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staffBlotterTableBody" class="divide-y divide-slate-100 text-xs">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TIER 3: PUNONG BARANGAY & PUBLIC DOCUMENT VERIFICATION PORTAL         -->
+        <!-- ===================================================================== -->
+        <section id="view-admin" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Office of the Punong Barangay & Public Verification</h1>
+                    <p class="text-sm text-slate-500">Official certificate authenticity lookup, operational issuance analytics, and administrative audit trail.</p>
+                </div>
+                <span class="inline-flex items-center gap-2 bg-civic-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl border border-civic-800">
+                    <i class="fa-solid fa-landmark text-amber-400"></i> Executive Oversight Console
+                </span>
+            </div>
+
+            <!-- Official Document QR & Control Number Verification Lookup -->
+            <div class="bg-civic-900 rounded-2xl p-6 text-white shadow-sm border border-civic-800">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-6 space-y-3">
+                        <div class="inline-flex items-center gap-2 bg-white/10 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full text-xs font-semibold">
+                            <i class="fa-solid fa-qrcode"></i> Official Document Authentication Registry
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-bold">Verify Issued Barangay Certification</h2>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            Government agencies, employers, and financial institutions may verify the authenticity of a Barangay Poblacion certificate by entering its Control Number or QR Verification Token.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                            <input type="text" id="qrVerifyInput" placeholder="Enter Control No. or QR Token"
+                                class="flex-1 rounded-xl bg-civic-950/80 border border-civic-700 px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 uppercase font-mono">
+                            <button onclick="verifyDocumentCode()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                                <i class="fa-solid fa-shield-check"></i> Verify Record
+                            </button>
+                        </div>
+                        <div id="verifiableChips" class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                            <!-- Populated dynamically once certificates are approved -->
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-6">
+                        <div id="qrVerifyResult" class="bg-civic-950/60 border border-civic-800 rounded-2xl p-5 min-h-[175px] flex flex-col justify-center items-center text-center">
+                            <div class="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center text-slate-300 text-lg mb-2.5">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </div>
+                            <p class="font-semibold text-sm text-slate-200">Awaiting Verification Query</p>
+                            <p class="text-xs text-slate-400 mt-1 max-w-sm">Enter a valid Control Number or QR Token to inspect the official issuance record.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Operational Analytics Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-900">Applications by Document Classification</h3>
+                            <p class="text-xs text-slate-500">Live distribution across official barangay services</p>
+                        </div>
+                        <span class="text-xs font-semibold text-civic-900 bg-civic-50 border border-slate-200 px-2.5 py-1 rounded-lg">Real-Time</span>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="docTypeChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-900">Certification Fee Collections (PHP)</h3>
+                            <p class="text-xs text-slate-500">Collected revenue from approved clearances & permits</p>
+                        </div>
+                        <span id="totalRevenueBadge" class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">Collected: ₱0.00</span>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Immutable System Audit Trail -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-900">Administrative Audit Trail</h3>
+                        <p class="text-xs text-slate-500">Chronological record of citizen registrations, applications, approvals, and case updates.</p>
+                    </div>
+                    <span class="text-xs text-slate-500 font-mono">System Log</span>
+                </div>
+                <div id="auditLogList" class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Official Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>© 2026 <strong>Barangay Poblacion Digital Service Portal</strong> • Municipality of Mandaon, Province of Masbate</p>
+            <p>Data Privacy Compliant (RA 10173) • First-Time Jobseekers Act (RA 11261)</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: CITIZEN PROFILE REGISTRATION / UPDATE MODAL                  -->
+    <!-- ===================================================================== -->
+    <div id="profileModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-civic-900 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h3 id="profileModalTitle" class="font-bold text-lg">Citizen Profile Registration</h3>
+                    <p class="text-xs text-slate-300">Registry of Barangay Inhabitants (RBI) Identification Record</p>
+                </div>
+                <button onclick="closeProfileModal()" class="text-slate-300 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="citizenProfileForm" onsubmit="saveCitizenProfile(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Full Legal Name</label>
+                        <input type="text" id="profFullName" required placeholder="First Name, Middle Initial, Last Name"
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Date of Birth</label>
+                        <input type="date" id="profDob" required
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Civil Status</label>
+                        <select id="profCivilStatus" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Widowed">Widowed</option>
+                            <option value="Legally Separated">Legally Separated</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Purok / Zone</label>
+                        <select id="profPurok" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                            <option value="Purok 1">Purok 1</option>
+                            <option value="Purok 2">Purok 2</option>
+                            <option value="Purok 3">Purok 3</option>
+                            <option value="Purok 4">Purok 4</option>
+                            <option value="Purok 5">Purok 5</option>
+                            <option value="Purok 6">Purok 6</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Street / Sitio Address</label>
+                        <input type="text" id="profStreet" required placeholder="House No. / Street Name"
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Mobile Contact Number</label>
+                        <input type="tel" id="profContact" required placeholder="09XX-XXX-XXXX"
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Sector Classification</label>
+                        <select id="profSector" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                            <option value="General Citizen">General Citizen</option>
+                            <option value="First-Time Jobseeker (RA 11261)">First-Time Jobseeker (RA 11261)</option>
+                            <option value="Senior Citizen">Senior Citizen</option>
+                            <option value="Person with Disability (PWD)">Person with Disability (PWD)</option>
+                            <option value="Solo Parent">Solo Parent</option>
+                            <option value="Student">Student</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Government-Issued Valid ID (File Attachment)</label>
+                        <input type="file" id="profValidId" accept="image/*,.pdf"
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-civic-50 file:text-civic-900 hover:file:bg-slate-200">
+                    </div>
+                </div>
+
+                <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                    <button type="button" onclick="closeProfileModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-civic-900 hover:bg-civic-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow-sm transition">
+                        Save Citizen Record
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: DOCUMENT APPLICATION MODAL                                   -->
+    <!-- ===================================================================== -->
+    <div id="requestModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-civic-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-file-signature text-amber-400"></i>
+                    <h3 class="font-bold text-lg">Document Issuance Application</h3>
+                </div>
+                <button onclick="closeRequestModal()" class="text-slate-300 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="documentRequestForm" onsubmit="submitDocumentRequest(event)" class="p-6 space-y-4">
+                <!-- Applicant Summary -->
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                    <div>
+                        <span class="text-slate-500">Applicant:</span>
+                        <strong id="modalApplicantName" class="text-slate-900 ml-1">—</strong>
+                    </div>
+                    <span id="modalApplicantId" class="font-mono text-civic-800 font-semibold">—</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Document Type</label>
+                    <select id="reqDocType" onchange="updateModalFeeDisplay()" required
+                        class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-civic-800">
+                    </select>
+                </div>
+
+                <!-- Fee Summary Box -->
+                <div class="p-3.5 rounded-xl bg-civic-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-civic-900 font-bold">Assessed Certification Fee</p>
+                        <p id="reqDocNotes" class="text-[11px] text-slate-600 mt-0.5"></p>
+                    </div>
+                    <span id="reqDocFeeDisplay" class="text-xl font-extrabold text-civic-900">₱50.00</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Purpose of Issuance</label>
+                    <input type="text" id="reqPurpose" required placeholder="State the official purpose of this document"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                </div>
+
+                <div id="paymentSection">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Fee Settlement Option</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="paymentMethod" value="Over-the-Counter (Barangay Treasurer)" checked onchange="toggleRefInput()" class="peer sr-only">
+                            <div class="p-3 rounded-xl border border-slate-300 peer-checked:border-civic-900 peer-checked:bg-civic-50 text-center transition">
+                                <i class="fa-solid fa-building-columns text-civic-900 mb-1"></i>
+                                <p class="text-xs font-bold text-slate-800">Pay at Barangay Hall</p>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="paymentMethod" value="GCash / Maya E-Wallet" onchange="toggleRefInput()" class="peer sr-only">
+                            <div class="p-3 rounded-xl border border-slate-300 peer-checked:border-civic-900 peer-checked:bg-civic-50 text-center transition">
+                                <i class="fa-solid fa-mobile-screen-button text-civic-700 mb-1"></i>
+                                <p class="text-xs font-bold text-slate-800">GCash / Maya</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="eWalletRefGroup" class="hidden mt-3 space-y-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Transaction Reference Number</label>
+                            <input type="text" id="reqPaymentRef" placeholder="Enter official e-wallet reference number"
+                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-civic-800">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Receipt Attachment</label>
+                            <input type="file" id="reqPaymentReceipt" accept="image/*,.pdf"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs text-slate-600 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-civic-50 file:text-civic-900">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                    <button type="button" onclick="closeRequestModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-civic-900 hover:bg-civic-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i> Submit Application
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: INCIDENT & BLOTTER FILING MODAL                              -->
+    <!-- ===================================================================== -->
+    <div id="blotterModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-civic-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-scale-balanced text-amber-400"></i>
+                    <h3 class="font-bold text-lg">File Incident / Community Blotter</h3>
+                </div>
+                <button onclick="closeBlotterModal()" class="text-slate-300 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="blotterForm" onsubmit="submitBlotter(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Incident Category</label>
+                    <select id="blotterCategory" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                        <option value="Public Infrastructure / Streetlight">Public Infrastructure / Streetlight</option>
+                        <option value="Noise / Public Peace Disturbance">Noise / Public Peace Disturbance</option>
+                        <option value="Neighborhood / Boundary Dispute">Neighborhood / Boundary Dispute</option>
+                        <option value="Sanitation / Waste Management">Sanitation / Waste Management</option>
+                        <option value="Traffic / Road Obstruction">Traffic / Road Obstruction</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Purok / Specific Location</label>
+                    <input type="text" id="blotterLocation" required placeholder="Specify Purok, street, or nearest landmark"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Statement of Facts / Incident Details</label>
+                    <textarea id="blotterDescription" rows="3" required placeholder="Provide clear details including date, time, and persons or conditions involved"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                    <button type="button" onclick="closeBlotterModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                        Cancel
+                    </button>
+                    <button type="submit" class="bg-civic-900 hover:bg-civic-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow-sm transition">
+                        Record Blotter Report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: RETURN APPLICATION WITH REMARKS MODAL                        -->
+    <!-- ===================================================================== -->
+    <div id="returnModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-civic-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base">Return Application with Remarks</h3>
+                <button onclick="closeReturnModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="confirmReturnRequest(event)" class="p-6 space-y-4">
+                <p class="text-xs text-slate-600">Specify the deficiency or reason for returning Control No. <strong id="returnControlLabel" class="font-mono text-slate-900"></strong>:</p>
+                <textarea id="returnRemarksInput" rows="3" required placeholder="Enter official remarks for the applicant"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-civic-800"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeReturnModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-4 py-2 rounded-xl">Confirm Return</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: OFFICIAL PRINTABLE CERTIFICATE & QR VERIFICATION SHEET       -->
+    <!-- ===================================================================== -->
+    <div id="certificateModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+        <div class="max-w-2xl w-full my-auto">
+            <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-civic-900 text-white px-5 py-3 rounded-t-2xl border-b border-civic-800">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-certificate text-amber-400"></i>
+                    <span class="font-bold text-sm">Official Issued Certification</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="testVerifyFromCert()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-check"></i> Verify Authenticity
+                    </button>
+                    <button onclick="window.print()" class="bg-white text-civic-900 hover:bg-slate-100 font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> Print / Save PDF
+                    </button>
+                    <button onclick="closeCertificateModal()" class="bg-civic-800 hover:bg-civic-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+                        Close
+                    </button>
+                </div>
+            </div>
+
+            <!-- Official Printable Document -->
+            <div id="certificatePrintable" class="bg-white p-8 sm:p-10 rounded-b-2xl shadow-2xl border-x-4 border-b-4 border-civic-900 relative text-slate-900">
+                <div class="absolute inset-0 flex items-center justify-center opacity-[0.035] pointer-events-none">
+                    <i class="fa-solid fa-landmark text-[280px]"></i>
+                </div>
+
+                <!-- Republic Header -->
+                <div class="text-center border-b-2 border-civic-900 pb-5 relative z-10">
+                    <div class="flex items-center justify-center gap-4">
+                        <div class="w-16 h-16 rounded-full bg-civic-900 text-amber-400 flex items-center justify-center text-2xl border-2 border-amber-400 shadow-sm shrink-0">
+                            <i class="fa-solid fa-landmark"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs uppercase tracking-widest text-slate-600 font-semibold">Republic of the Philippines</p>
+                            <p class="text-xs uppercase tracking-wider text-slate-600">Province of Masbate • Municipality of Mandaon</p>
+                            <h2 class="font-serif text-xl sm:text-2xl font-bold text-civic-900 tracking-wide mt-0.5">BARANGAY POBLACION</h2>
+                            <p class="text-[11px] font-bold uppercase tracking-widest text-civic-700">Office of the Punong Barangay</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Document Title -->
+                <div class="text-center my-6 relative z-10">
+                    <h1 id="certTitle" class="font-serif text-2xl sm:text-3xl font-bold uppercase tracking-wider text-civic-900 underline decoration-amber-500 decoration-2 underline-offset-8">
+                        BARANGAY CLEARANCE
+                    </h1>
+                    <p class="text-xs font-mono text-slate-600 mt-3">Control No.: <strong id="certControlNo" class="text-slate-900"></strong></p>
+                </div>
+
+                <!-- Official Certification Body -->
+                <div class="space-y-4 text-sm sm:text-base leading-relaxed text-slate-800 relative z-10 text-justify">
+                    <p class="font-semibold">TO WHOM IT MAY CONCERN:</p>
+                    <p>
+                        This is to certify that <strong id="certResidentName" class="uppercase underline"></strong>, of legal age,
+                        <span id="certCivilStatus" class="lowercase"></span>, Filipino citizen, and a bonafide resident of
+                        <strong id="certAddress"></strong>, is personally known to this Office to be of good moral character and a law-abiding citizen of this community.
+                    </p>
+                    <p>
+                        This certification is hereby issued upon the request of the above-named person for the purpose of:
+                        <strong id="certPurpose" class="uppercase text-civic-900"></strong>.
+                    </p>
+                    <p>
+                        Issued this <strong id="certIssuedDate"></strong> at the Office of the Punong Barangay, Barangay Poblacion, Municipality of Mandaon, Province of Masbate.
+                    </p>
+                </div>
+
+                <!-- Signatory & QR Verification Block -->
+                <div class="mt-10 pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-6 items-end relative z-10">
+                    <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-300">
+                        <svg class="w-16 h-16 shrink-0 text-civic-900" viewBox="0 0 100 100" fill="currentColor">
+                            <rect x="5" y="5" width="30" height="30" fill="none" stroke="currentColor" stroke-width="6"/>
+                            <rect x="13" y="13" width="14" height="14"/>
+                            <rect x="65" y="5" width="30" height="30" fill="none" stroke="currentColor" stroke-width="6"/>
+                            <rect x="73" y="13" width="14" height="14"/>
+                            <rect x="5" y="65" width="30" height="30" fill="none" stroke="currentColor" stroke-width="6"/>
+                            <rect x="13" y="73" width="14" height="14"/>
+                            <rect x="44" y="8" width="8" height="8"/><rect x="44" y="24" width="8" height="16"/>
+                            <rect x="8" y="44" width="16" height="8"/><rect x="32" y="44" width="12" height="12"/>
+                            <rect x="52" y="48" width="16" height="8"/><rect x="76" y="44" width="16" height="12"/>
+                            <rect x="44" y="68" width="12" height="12"/><rect x="64" y="64" width="8" height="24"/>
+                            <rect x="80" y="72" width="12" height="20"/>
+                        </svg>
+                        <div class="text-[10px] leading-tight">
+                            <span class="inline-block bg-emerald-100 text-emerald-900 font-bold px-1.5 py-0.5 rounded mb-1">DIGITALLY AUTHENTICATED</span>
+                            <p class="font-mono font-bold text-slate-900" id="certQrToken"></p>
+                            <p class="text-slate-600 mt-0.5">Verify via the Barangay Poblacion Official Verification Registry.</p>
+                        </div>
+                    </div>
+
+                    <div class="text-center sm:text-right">
+                        <div class="inline-block text-center">
+                            <div class="border-b border-slate-900 pb-1 px-6 mb-1">
+                                <p class="font-bold text-xs uppercase tracking-wider text-slate-900">OFFICE OF THE PUNONG BARANGAY</p>
+                            </div>
+                            <p class="text-[11px] font-semibold text-slate-600">Punong Barangay • Barangay Poblacion</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC & STATE MANAGEMENT                                  -->
+    <!-- ===================================================================== -->
+    <script>
+        const SERVICES = [
+            {
+                id: 'clearance',
+                name: 'Barangay Clearance',
+                fee: 50,
+                icon: 'fa-file-shield',
+                notes: 'Official clearance for employment, licensing, and legal transactions.'
+            },
+            {
+                id: 'indigency',
+                name: 'Certificate of Indigency',
+                fee: 0,
+                icon: 'fa-hand-holding-heart',
+                notes: 'Fee-exempt certification for medical, burial, and social welfare assistance.'
+            },
+            {
+                id: 'residency',
+                name: 'Certificate of Residency',
+                fee: 50,
+                icon: 'fa-house-user',
+                notes: 'Official attestation of bonafide residence within Barangay Poblacion.'
+            },
+            {
+                id: 'business',
+                name: 'Barangay Business Clearance',
+                fee: 250,
+                icon: 'fa-store',
+                notes: 'Mandatory local clearance for commercial establishments and enterprises.'
+            },
+            {
+                id: 'jobseeker',
+                name: 'First-Time Jobseeker Certification',
+                fee: 0,
+                icon: 'fa-user-graduate',
+                notes: 'Fee-exempt issuance pursuant to Republic Act No. 11261.'
+            }
+        ];
+
+        // Clean initial state with zero mock records
+        let appState = {
+            currentRole: 'resident',
+            profileModalMode: 'citizen', // 'citizen' or 'staff'
+            activeCitizen: null,
+            residents: [],
+            requests: [],
+            blotters: [],
+            auditLogs: [],
+            activeCertControlNo: null,
+            pendingReturnControlNo: null,
+            pendingServiceSelection: null
+        };
+
+        let docTypeChartInstance = null;
+        let revenueChartInstance = null;
+
+        window.onload = function () {
+            renderServiceCards();
+            populateServiceSelect();
+            refreshAllViews();
+        };
+
+        function formatCurrentDate() {
+            return new Date().toLocaleDateString('en-US', {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        }
+
+        function formatTimestamp() {
+            const now = new Date();
+            return `${formatCurrentDate()} • ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        }
+
+        // Role Switcher
+        function switchRole(role) {
+            appState.currentRole = role;
+
+            ['resident', 'staff', 'admin'].forEach(r => {
+                document.getElementById(`view-${r}`).classList.add('hidden');
+                const btn = document.getElementById(`btn-role-${r}`);
+                btn.classList.remove('bg-white', 'text-civic-900', 'shadow-sm');
+                btn.classList.add('text-slate-300', 'hover:text-white');
+            });
+
+            document.getElementById(`view-${role}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`btn-role-${role}`);
+            activeBtn.classList.add('bg-white', 'text-civic-900', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-300', 'hover:text-white');
+
+            if (role === 'admin') {
+                renderCharts();
+                renderVerifiableChips();
+            }
+        }
+
+        function refreshAllViews() {
+            const pendingCount = appState.requests.filter(r => r.status === 'Pending').length;
+            const approvedCount = appState.requests.filter(r => r.status === 'Approved').length;
+            const activeBlotters = appState.blotters.filter(b => b.status !== 'Resolved').length;
+
+            const navBadge = document.getElementById('nav-pending-badge');
+            navBadge.textContent = pendingCount;
+            if (pendingCount > 0) {
+                navBadge.classList.remove('hidden');
+            } else {
+                navBadge.classList.add('hidden');
+            }
+
+            document.getElementById('kpi-pending').textContent = pendingCount;
+            document.getElementById('kpi-approved').textContent = approvedCount;
+            document.getElementById('kpi-blotters').textContent = activeBlotters;
+            document.getElementById('kpi-residents').textContent = appState.residents.length;
+
+            renderCitizenBanner();
+            renderResidentRequests();
+            renderResidentBlotters();
+            renderStaffTable();
+            renderResidentRegistryTable();
+            renderStaffBlotterTable();
+            renderAuditLogs();
+            renderVerifiableChips();
+
+            if (appState.currentRole === 'admin') {
+                renderCharts();
+            }
+        }
+
+        // Render Citizen Banner (Unregistered Prompt vs Registered Citizen Profile)
+        function renderCitizenBanner() {
+            const container = document.getElementById('citizenBannerContent');
+            const citizen = appState.activeCitizen;
+
+            if (!citizen) {
+                container.innerHTML = `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                        <div class="space-y-1.5 max-w-2xl">
+                            <span class="inline-flex items-center gap-1.5 bg-amber-400/15 text-amber-300 border border-amber-400/30 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                                <i class="fa-solid fa-id-card"></i> Citizen Profile Required
+                            </span>
+                            <h1 class="text-xl sm:text-2xl font-bold text-white">Welcome to the Barangay Poblacion Digital Portal</h1>
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                                Complete your Registry of Barangay Inhabitants (RBI) citizen profile to request official clearances, certificates, and file community reports online.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5 shrink-0">
+                            <button onclick="openProfileModal('citizen')" class="bg-amber-400 hover:bg-amber-300 text-civic-950 font-bold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
+                                <i class="fa-solid fa-user-plus"></i> Register Citizen Profile
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const initials = citizen.fullName
+                    .split(' ')
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map(n => n[0].toUpperCase())
+                    .join('');
+
+                container.innerHTML = `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-xl font-bold text-amber-400 shrink-0">
+                                ${initials}
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h1 class="text-xl sm:text-2xl font-bold text-white">${citizen.fullName}</h1>
+                                    <span class="inline-flex items-center gap-1 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                                        <i class="fa-solid fa-circle-check text-[11px]"></i> Registered Citizen
+                                    </span>
+                                </div>
+                                <p class="text-slate-300 text-sm mt-1">
+                                    <i class="fa-solid fa-location-dot mr-1 text-amber-400"></i> ${citizen.purok}, ${citizen.street}, Brgy. Poblacion
+                                </p>
+                                <div class="flex flex-wrap gap-2.5 mt-2 text-xs text-slate-200">
+                                    <span class="bg-white/10 px-2.5 py-1 rounded-lg font-mono">RBI ID: <strong>${citizen.citizenId}</strong></span>
+                                    <span class="bg-white/10 px-2.5 py-1 rounded-lg">Civil Status: <strong>${citizen.civilStatus}</strong></span>
+                                    <span class="bg-white/10 px-2.5 py-1 rounded-lg">Sector: <strong>${citizen.sector}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="openProfileModal('citizen')" class="bg-white/10 hover:bg-white/20 text-white font-semibold px-3.5 py-2.5 rounded-xl border border-white/20 transition flex items-center gap-2 text-xs sm:text-sm">
+                                <i class="fa-solid fa-pen-to-square"></i> Update Profile
+                            </button>
+                            <button onclick="openRequestModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 text-xs sm:text-sm">
+                                <i class="fa-solid fa-file-circle-plus"></i> Apply for Document
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Citizen Profile Modal Management
+        function openProfileModal(mode = 'citizen') {
+            appState.profileModalMode = mode;
+            const titleEl = document.getElementById('profileModalTitle');
+
+            if (mode === 'citizen' && appState.activeCitizen) {
+                titleEl.textContent = 'Update Citizen Profile';
+                document.getElementById('profFullName').value = appState.activeCitizen.fullName;
+                document.getElementById('profDob').value = appState.activeCitizen.dob;
+                document.getElementById('profCivilStatus').value = appState.activeCitizen.civilStatus;
+                document.getElementById('profPurok').value = appState.activeCitizen.purok;
+                document.getElementById('profStreet').value = appState.activeCitizen.street;
+                document.getElementById('profContact').value = appState.activeCitizen.contact;
+                document.getElementById('profSector').value = appState.activeCitizen.sector;
+            } else {
+                titleEl.textContent = mode === 'staff' ? 'Register Inhabitant to RBI' : 'Citizen Profile Registration';
+                document.getElementById('citizenProfileForm').reset();
+            }
+
+            document.getElementById('profileModal').classList.remove('hidden');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModal').classList.add('hidden');
+            appState.pendingServiceSelection = null;
+        }
+
+        function saveCitizenProfile(event) {
+            event.preventDefault();
+            const fullName = document.getElementById('profFullName').value.trim();
+            const dob = document.getElementById('profDob').value;
+            const civilStatus = document.getElementById('profCivilStatus').value;
+            const purok = document.getElementById('profPurok').value;
+            const street = document.getElementById('profStreet').value.trim();
+            const contact = document.getElementById('profContact').value.trim();
+            const sector = document.getElementById('profSector').value;
+            const idFile = document.getElementById('profValidId').files[0];
+
+            const isEditingActive = appState.profileModalMode === 'citizen' && appState.activeCitizen !== null;
+            const citizenId = isEditingActive
+                ? appState.activeCitizen.citizenId
+                : `RBI-2026-${String(appState.residents.length + 1).padStart(4, '0')}`;
+
+            const record = {
+                citizenId,
+                fullName,
+                dob,
+                civilStatus,
+                purok,
+                street,
+                contact,
+                sector,
+                idAttached: idFile ? idFile.name : (isEditingActive ? appState.activeCitizen.idAttached : 'On File')
+            };
+
+            if (isEditingActive) {
+                const idx = appState.residents.findIndex(r => r.citizenId === citizenId);
+                if (idx !== -1) appState.residents[idx] = record;
+                appState.activeCitizen = record;
+                addAuditLog(`Citizen (${fullName})`, `Updated RBI citizen profile (${citizenId})`, 'info');
+                showToast('Citizen profile updated successfully.', 'success');
+            } else {
+                appState.residents.unshift(record);
+                if (appState.profileModalMode === 'citizen') {
+                    appState.activeCitizen = record;
+                    addAuditLog(`Citizen (${fullName})`, `Registered new RBI profile (${citizenId})`, 'success');
+                    showToast(`Citizen profile registered (${citizenId}).`, 'success');
+                } else {
+                    if (!appState.activeCitizen) appState.activeCitizen = record;
+                    addAuditLog('Barangay Secretary', `Encoded inhabitant ${fullName} (${citizenId}) to RBI`, 'success');
+                    showToast(`Inhabitant ${fullName} registered to RBI.`, 'success');
+                }
+            }
+
+            const queuedService = appState.pendingServiceSelection;
+            closeProfileModal();
+            refreshAllViews();
+
+            if (queuedService) {
+                openRequestModal(queuedService);
+            }
+        }
+
+        // Service Catalog Cards
+        function renderServiceCards() {
+            const grid = document.getElementById('serviceCardsGrid');
+            grid.innerHTML = SERVICES.map(srv => `
+                <div onclick="openRequestModal('${srv.id}')"
+                    class="group cursor-pointer bg-white hover:bg-civic-50/70 border border-slate-200 hover:border-civic-700 rounded-2xl p-4 shadow-sm transition-all flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-civic-50 text-civic-900 border border-slate-200 group-hover:bg-civic-900 group-hover:text-white flex items-center justify-center transition">
+                                <i class="fa-solid ${srv.icon}"></i>
+                            </div>
+                            <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${srv.fee === 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-800'}">
+                                ${srv.fee === 0 ? 'FREE' : '₱' + srv.fee.toFixed(2)}
+                            </span>
+                        </div>
+                        <h3 class="font-bold text-sm text-slate-900 group-hover:text-civic-900">${srv.name}</h3>
+                        <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">${srv.notes}</p>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-civic-800">
+                        <span>Apply Online</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Document Request Modal & Submission
+        function populateServiceSelect() {
+            const select = document.getElementById('reqDocType');
+            select.innerHTML = SERVICES.map(s =>
+                `<option value="${s.id}">${s.name} — ${s.fee === 0 ? 'Free' : '₱' + s.fee.toFixed(2)}</option>`
+            ).join('');
+        }
+
+        function openRequestModal(serviceId = 'clearance') {
+            if (!appState.activeCitizen) {
+                appState.pendingServiceSelection = serviceId;
+                showToast('Please complete your Citizen Profile before submitting an application.', 'warning');
+                openProfileModal('citizen');
+                return;
+            }
+
+            document.getElementById('modalApplicantName').textContent = appState.activeCitizen.fullName;
+            document.getElementById('modalApplicantId').textContent = appState.activeCitizen.citizenId;
+            document.getElementById('reqDocType').value = serviceId;
+            updateModalFeeDisplay();
+            document.getElementById('requestModal').classList.remove('hidden');
+        }
+
+        function closeRequestModal() {
+            document.getElementById('requestModal').classList.add('hidden');
+            document.getElementById('documentRequestForm').reset();
+            toggleRefInput();
+        }
+
+        function updateModalFeeDisplay() {
+            const selectedId = document.getElementById('reqDocType').value;
+            const service = SERVICES.find(s => s.id === selectedId);
+            const isJobseekerExempt = appState.activeCitizen &&
+                appState.activeCitizen.sector === 'First-Time Jobseeker (RA 11261)' &&
+                (service.id === 'clearance' || service.id === 'residency' || service.id === 'jobseeker');
+
+            const effectiveFee = isJobseekerExempt ? 0 : service.fee;
+
+            document.getElementById('reqDocFeeDisplay').textContent = effectiveFee === 0 ? 'FREE (₱0.00)' : `₱${effectiveFee.toFixed(2)}`;
+            document.getElementById('reqDocNotes').textContent = isJobseekerExempt
+                ? 'Exempted from fees under Republic Act No. 11261.'
+                : service.notes;
+
+            const paymentSection = document.getElementById('paymentSection');
+            if (effectiveFee === 0) {
+                paymentSection.classList.add('hidden');
+            } else {
+                paymentSection.classList.remove('hidden');
+            }
+        }
+
+        function toggleRefInput() {
+            const method = document.querySelector('input[name="paymentMethod"]:checked').value;
+            const refGroup = document.getElementById('eWalletRefGroup');
+            if (method === 'GCash / Maya E-Wallet') {
+                refGroup.classList.remove('hidden');
+            } else {
+                refGroup.classList.add('hidden');
+            }
+        }
+
+        function submitDocumentRequest(event) {
+            event.preventDefault();
+            if (!appState.activeCitizen) return;
+
+            const serviceId = document.getElementById('reqDocType').value;
+            const service = SERVICES.find(s => s.id === serviceId);
+            const purpose = document.getElementById('reqPurpose').value.trim();
+
+            const isJobseekerExempt = appState.activeCitizen.sector === 'First-Time Jobseeker (RA 11261)' &&
+                (service.id === 'clearance' || service.id === 'residency' || service.id === 'jobseeker');
+            const effectiveFee = isJobseekerExempt ? 0 : service.fee;
+
+            let paymentMethod = 'Fee Exempt';
+            let paymentRef = '—';
+
+            if (effectiveFee > 0) {
+                paymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+                if (paymentMethod === 'GCash / Maya E-Wallet') {
+                    paymentRef = document.getElementById('reqPaymentRef').value.trim() || 'Ref Pending';
+                } else {
+                    paymentRef = 'Walk-in Settlement';
+                }
+            }
+
+            const sequence = String(appState.requests.length + 1).padStart(4, '0');
+            const controlNo = `POB-2026-${sequence}`;
+            const citizen = appState.activeCitizen;
+
+            const newReq = {
+                controlNo,
+                citizenId: citizen.citizenId,
+                residentName: citizen.fullName,
+                civilStatus: citizen.civilStatus,
+                address: `${citizen.purok}, ${citizen.street}, Brgy. Poblacion`,
+                docType: service.name,
+                fee: effectiveFee,
+                purpose,
+                paymentMethod,
+                paymentRef,
+                status: 'Pending',
+                remarks: '',
+                dateRequested: formatCurrentDate(),
+                issuedDate: null,
+                qrToken: null
+            };
+
+            appState.requests.unshift(newReq);
+            addAuditLog(`Citizen (${citizen.fullName})`, `Submitted application ${controlNo} for ${service.name}`, 'info');
+
+            closeRequestModal();
+            refreshAllViews();
+            showToast(`Application ${controlNo} submitted for verification.`, 'success');
+        }
+
+        // Citizen Applications List
+        function renderResidentRequests() {
+            const container = document.getElementById('residentRequestsList');
+            const myRequests = appState.activeCitizen
+                ? appState.requests.filter(r => r.citizenId === appState.activeCitizen.citizenId)
+                : appState.requests;
+
+            if (myRequests.length === 0) {
+                container.innerHTML = `
+                    <div class="border border-dashed border-slate-300 rounded-xl p-8 text-center bg-slate-50/60">
+                        <div class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 mx-auto mb-2.5">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">No active document requests</p>
+                        <p class="text-xs text-slate-500 mt-1">Select a service above to submit an application.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = myRequests.map(req => {
+                const isApproved = req.status === 'Approved';
+                const isReturned = req.status === 'Returned';
+
+                let badgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
+                if (isApproved) badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                if (isReturned) badgeClass = 'bg-rose-50 text-rose-800 border-rose-200';
+
+                return `
+                    <div class="border border-slate-200 rounded-xl p-4 bg-white hover:border-slate-300 transition">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-mono text-xs font-bold text-civic-900 bg-civic-50 border border-slate-200 px-2 py-0.5 rounded">${req.controlNo}</span>
+                                    <h4 class="font-bold text-slate-900 text-sm">${req.docType}</h4>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Purpose: <span class="text-slate-700 font-medium">${req.purpose}</span> • Filed: ${req.dateRequested}</p>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full border self-start sm:self-center ${badgeClass}">
+                                ${isApproved ? 'Approved & Ready' : req.status}
+                            </span>
+                        </div>
+
+                        <!-- 3-Stage Verification Stepper -->
+                        <div class="mt-3.5 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-[11px] font-semibold">
+                            <div class="flex items-center gap-1.5 text-emerald-700">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>1. Submitted</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 ${isReturned ? 'text-rose-700' : (isApproved ? 'text-emerald-700' : 'text-civic-800')}">
+                                <i class="fa-solid ${isReturned ? 'fa-circle-exclamation' : (isApproved ? 'fa-circle-check' : 'fa-clock')}"></i>
+                                <span>${isReturned ? '2. Returned' : '2. Under Review'}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 ${isApproved ? 'text-emerald-700' : 'text-slate-400'}">
+                                <i class="fa-solid ${isApproved ? 'fa-qrcode' : 'fa-circle'}"></i>
+                                <span>3. Issued</span>
+                            </div>
+                        </div>
+
+                        ${isReturned && req.remarks ? `
+                            <div class="mt-3 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                                <strong>Secretariat Remarks:</strong> ${req.remarks}
+                            </div>
+                        ` : ''}
+
+                        ${isApproved ? `
+                            <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 -mx-4 -mb-4 px-4 py-2.5 rounded-b-xl">
+                                <span class="text-xs text-emerald-900 font-medium">
+                                    Verification Token: <strong class="font-mono">${req.qrToken}</strong>
+                                </span>
+                                <button onclick="openCertificateModal('${req.controlNo}')"
+                                    class="bg-civic-900 hover:bg-civic-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-file-certificate"></i> View Official Certificate
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Incident & Blotter Modal and List
+        function openBlotterModal() {
+            if (!appState.activeCitizen) {
+                showToast('Please register your Citizen Profile before filing an incident report.', 'warning');
+                openProfileModal('citizen');
+                return;
+            }
+            document.getElementById('blotterModal').classList.remove('hidden');
+        }
+
+        function closeBlotterModal() {
+            document.getElementById('blotterModal').classList.add('hidden');
+            document.getElementById('blotterForm').reset();
+        }
+
+        function submitBlotter(event) {
+            event.preventDefault();
+            if (!appState.activeCitizen) return;
+
+            const category = document.getElementById('blotterCategory').value;
+            const location = document.getElementById('blotterLocation').value.trim();
+            const description = document.getElementById('blotterDescription').value.trim();
+
+            const caseNo = `BLT-2026-${String(appState.blotters.length + 1).padStart(4, '0')}`;
+            appState.blotters.unshift({
+                id: caseNo,
+                citizenId: appState.activeCitizen.citizenId,
+                complainant: appState.activeCitizen.fullName,
+                location,
+                category,
+                description,
+                status: 'Recorded',
+                date: formatCurrentDate()
+            });
+
+            addAuditLog(`Citizen (${appState.activeCitizen.fullName})`, `Filed incident report ${caseNo} (${category})`, 'warning');
+            closeBlotterModal();
+            refreshAllViews();
+            showToast(`Incident report ${caseNo} recorded with the Barangay Desk.`, 'success');
+        }
+
+        function renderResidentBlotters() {
+            const list = document.getElementById('residentBlotterList');
+            const myBlotters = appState.activeCitizen
+                ? appState.blotters.filter(b => b.citizenId === appState.activeCitizen.citizenId)
+                : appState.blotters;
+
+            if (myBlotters.length === 0) {
+                list.innerHTML = `
+                    <div class="border border-dashed border-slate-300 rounded-xl p-6 text-center bg-slate-50/60">
+                        <p class="text-xs font-semibold text-slate-600">No filed incident or blotter reports on record.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = myBlotters.map(b => {
+                const badge = b.status === 'Resolved'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : (b.status === 'Scheduled for Lupon' ? 'bg-civic-50 text-civic-900 border-slate-200' : 'bg-amber-50 text-amber-800 border-amber-200');
+
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-xs font-bold text-civic-900">${b.id}</span>
+                                <span class="text-xs font-bold text-slate-900">${b.category}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">${b.location} • ${b.description}</p>
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap self-start sm:self-center ${badge}">
+                            ${b.status}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Barangay Secretary Tables & Actions
+        function renderStaffTable() {
+            const tbody = document.getElementById('staffRequestsTableBody');
+            const search = document.getElementById('staffSearchInput').value.toLowerCase();
+            const filter = document.getElementById('staffStatusFilter').value;
+
+            const filtered = appState.requests.filter(r => {
+                const matchesSearch = r.residentName.toLowerCase().includes(search) ||
+                                      r.controlNo.toLowerCase().includes(search) ||
+                                      r.docType.toLowerCase().includes(search);
+                const matchesFilter = filter === 'ALL' || r.status === filter;
+                return matchesSearch && matchesFilter;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-slate-500 text-xs">
+                            No document applications in the verification queue.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(req => {
+                let statusBadge = 'bg-amber-50 text-amber-800 border border-amber-200';
+                if (req.status === 'Approved') statusBadge = 'bg-emerald-50 text-emerald-800 border border-emerald-200';
+                if (req.status === 'Returned') statusBadge = 'bg-rose-50 text-rose-800 border border-rose-200';
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-bold text-xs text-civic-900 block">${req.controlNo}</span>
+                            <span class="text-[11px] text-slate-400">${req.dateRequested}</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <p class="font-semibold text-slate-900">${req.residentName}</p>
+                            <p class="text-xs text-slate-500">${req.address}</p>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <p class="font-semibold text-slate-800">${req.docType}</p>
+                            <p class="text-xs text-slate-500">Purpose: ${req.purpose}</p>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-bold text-xs ${req.fee === 0 ? 'text-emerald-700' : 'text-slate-800'}">
+                                ${req.fee === 0 ? 'Exempt (₱0.00)' : '₱' + req.fee.toFixed(2)}
+                            </span>
+                            <span class="block text-[11px] text-slate-500">${req.paymentMethod}</span>
+                            ${req.paymentRef !== '—' ? `<span class="font-mono text-[10px] text-civic-700">${req.paymentRef}</span>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${statusBadge}">${req.status}</span>
+                            ${req.qrToken ? `<span class="block font-mono text-[10px] text-emerald-700 mt-1">${req.qrToken}</span>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            ${req.status === 'Pending' ? `
+                                <button onclick="approveRequest('${req.controlNo}')"
+                                    class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                    Approve & Issue QR
+                                </button>
+                                <button onclick="openReturnModal('${req.controlNo}')"
+                                    class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">
+                                    Return
+                                </button>
+                            ` : ''}
+                            ${req.status === 'Approved' ? `
+                                <button onclick="openCertificateModal('${req.controlNo}')"
+                                    class="bg-civic-900 hover:bg-civic-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                                    <i class="fa-solid fa-print mr-1"></i> Print Certificate
+                                </button>
+                            ` : ''}
+                            ${req.status === 'Returned' ? `<span class="text-xs text-slate-400">Returned</span>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function approveRequest(controlNo) {
+            const req = appState.requests.find(r => r.controlNo === controlNo);
+            if (!req) return;
+
+            const randomHex = Math.random().toString(36).substring(2, 7).toUpperCase();
+            req.status = 'Approved';
+            req.issuedDate = formatCurrentDate();
+            req.qrToken = `QR-POB-${randomHex}`;
+
+            addAuditLog('Barangay Secretary', `Approved ${controlNo} (${req.docType}) and issued token ${req.qrToken}`, 'success');
+            refreshAllViews();
+            showToast(`Approved ${controlNo}. Official certificate generated.`, 'success');
+        }
+
+        function openReturnModal(controlNo) {
+            appState.pendingReturnControlNo = controlNo;
+            document.getElementById('returnControlLabel').textContent = controlNo;
+            document.getElementById('returnRemarksInput').value = '';
+            document.getElementById('returnModal').classList.remove('hidden');
+        }
+
+        function closeReturnModal() {
+            document.getElementById('returnModal').classList.add('hidden');
+            appState.pendingReturnControlNo = null;
+        }
+
+        function confirmReturnRequest(event) {
+            event.preventDefault();
+            const req = appState.requests.find(r => r.controlNo === appState.pendingReturnControlNo);
+            if (!req) return;
+
+            const remarks = document.getElementById('returnRemarksInput').value.trim();
+            req.status = 'Returned';
+            req.remarks = remarks;
+
+            addAuditLog('Barangay Secretary', `Returned ${req.controlNo} with remarks: "${remarks}"`, 'danger');
+            closeReturnModal();
+            refreshAllViews();
+            showToast(`Application ${req.controlNo} returned with remarks.`, 'warning');
+        }
+
+        function renderResidentRegistryTable() {
+            const tbody = document.getElementById('residentRegistryTableBody');
+            if (appState.residents.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-8 text-center text-slate-500 text-xs">
+                            No registered inhabitants on file.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = appState.residents.map(res => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4">
+                        <span class="font-mono font-bold text-[11px] text-civic-800 block">${res.citizenId}</span>
+                        <span class="font-semibold text-slate-900">${res.fullName}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="text-slate-800 font-medium block">${res.purok}</span>
+                        <span class="text-[11px] text-slate-500">${res.sector}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-600">${res.contact}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderStaffBlotterTable() {
+            const tbody = document.getElementById('staffBlotterTableBody');
+            if (appState.blotters.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-8 text-center text-slate-500 text-xs">
+                            No active blotter or incident cases recorded.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = appState.blotters.map(b => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-mono font-bold text-civic-900 whitespace-nowrap">
+                        ${b.id}
+                        <span class="block font-sans font-normal text-[10px] text-slate-400">${b.date}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <p class="font-semibold text-slate-900">${b.complainant}</p>
+                        <p class="text-[11px] text-slate-500">${b.category} (${b.location})</p>
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                        <select onchange="updateBlotterStatus('${b.id}', this.value)"
+                            class="rounded-lg border border-slate-300 text-xs font-semibold px-2 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-civic-800">
+                            <option value="Recorded" ${b.status === 'Recorded' ? 'selected' : ''}>Recorded</option>
+                            <option value="Scheduled for Lupon" ${b.status === 'Scheduled for Lupon' ? 'selected' : ''}>Scheduled for Lupon</option>
+                            <option value="Resolved" ${b.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                        </select>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateBlotterStatus(caseId, newStatus) {
+            const item = appState.blotters.find(b => b.id === caseId);
+            if (!item) return;
+            item.status = newStatus;
+            addAuditLog('Barangay Secretary', `Updated case ${caseId} disposition to "${newStatus}"`, 'info');
+            refreshAllViews();
+            showToast(`Case ${caseId} updated to ${newStatus}.`, 'success');
+        }
+
+        // Certificate Preview & Verification
+        function openCertificateModal(controlNo) {
+            const req = appState.requests.find(r => r.controlNo === controlNo);
+            if (!req) return;
+
+            appState.activeCertControlNo = controlNo;
+            document.getElementById('certTitle').textContent = req.docType.toUpperCase();
+            document.getElementById('certControlNo').textContent = req.controlNo;
+            document.getElementById('certResidentName').textContent = req.residentName;
+            document.getElementById('certCivilStatus').textContent = req.civilStatus || 'Filipino';
+            document.getElementById('certAddress').textContent = req.address;
+            document.getElementById('certPurpose').textContent = req.purpose;
+            document.getElementById('certIssuedDate').textContent = req.issuedDate || formatCurrentDate();
+            document.getElementById('certQrToken').textContent = `TOKEN: ${req.qrToken}`;
+
+            document.getElementById('certificateModal').classList.remove('hidden');
+        }
+
+        function closeCertificateModal() {
+            document.getElementById('certificateModal').classList.add('hidden');
+        }
+
+        function testVerifyFromCert() {
+            const code = appState.activeCertControlNo;
+            closeCertificateModal();
+            switchRole('admin');
+            document.getElementById('qrVerifyInput').value = code;
+            verifyDocumentCode();
+        }
+
+        function renderVerifiableChips() {
+            const container = document.getElementById('verifiableChips');
+            const approved = appState.requests.filter(r => r.status === 'Approved');
+
+            if (approved.length === 0) {
+                container.innerHTML = `<span class="text-slate-400">No issued certificates in registry yet.</span>`;
+                return;
+            }
+
+            container.innerHTML = `<span class="text-slate-400">Issued records:</span>` + approved.map(r => `
+                <button onclick="quickVerify('${r.controlNo}')"
+                    class="font-mono text-[11px] bg-white/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded transition">
+                    ${r.controlNo}
+                </button>
+            `).join('');
+        }
+
+        function quickVerify(code) {
+            document.getElementById('qrVerifyInput').value = code;
+            verifyDocumentCode();
+        }
+
+        function verifyDocumentCode() {
+            const query = document.getElementById('qrVerifyInput').value.trim().toUpperCase();
+            const resultBox = document.getElementById('qrVerifyResult');
+
+            if (!query) {
+                showToast('Enter a valid Control Number or QR Token.', 'warning');
+                return;
+            }
+
+            const match = appState.requests.find(r =>
+                r.status === 'Approved' &&
+                (r.controlNo.toUpperCase() === query || (r.qrToken && r.qrToken.toUpperCase() === query))
+            );
+
+            if (match) {
+                resultBox.innerHTML = `
+                    <div class="w-full text-left bg-emerald-500/15 border border-emerald-400/40 rounded-xl p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 bg-emerald-500 text-civic-950 text-xs font-extrabold px-3 py-1 rounded-full">
+                                <i class="fa-solid fa-circle-check"></i> VALID & AUTHENTIC RECORD
+                            </span>
+                            <span class="font-mono text-xs text-emerald-300">${match.qrToken}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+                            <div>
+                                <p class="text-slate-400">Certification Type</p>
+                                <p class="font-bold text-white">${match.docType}</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Control Number</p>
+                                <p class="font-mono font-bold text-white">${match.controlNo}</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Issued To</p>
+                                <p class="font-bold text-white">${match.residentName}</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Date of Issuance</p>
+                                <p class="font-bold text-white">${match.issuedDate}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultBox.innerHTML = `
+                    <div class="w-full text-left bg-rose-500/15 border border-rose-400/40 rounded-xl p-4">
+                        <div class="flex items-center gap-2 text-rose-300 font-bold text-sm mb-1">
+                            <i class="fa-solid fa-circle-xmark"></i> RECORD NOT FOUND OR UNVERIFIED
+                        </div>
+                        <p class="text-xs text-slate-300">
+                            No issued certification matches <strong class="font-mono text-white">${query}</strong> in the official Barangay Poblacion registry.
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        // Operational Analytics (Chart.js)
+        function renderCharts() {
+            const counts = SERVICES.map(s =>
+                appState.requests.filter(r => r.docType === s.name).length
+            );
+
+            const collectedByService = SERVICES.map(s =>
+                appState.requests
+                    .filter(r => r.docType === s.name && r.status === 'Approved')
+                    .reduce((sum, r) => sum + r.fee, 0)
+            );
+
+            const totalCollected = collectedByService.reduce((a, b) => a + b, 0);
+            document.getElementById('totalRevenueBadge').textContent = `Collected: ₱${totalCollected.toFixed(2)}`;
+
+            const ctx1 = document.getElementById('docTypeChart').getContext('2d');
+            if (docTypeChartInstance) docTypeChartInstance.destroy();
+            docTypeChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['Clearance', 'Indigency', 'Residency', 'Business', 'Jobseeker'],
+                    datasets: [{
+                        label: 'Applications',
+                        data: counts,
+                        backgroundColor: ['#0F294A', '#059669', '#1E4E8C', '#D97706', '#0D9488'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('revenueChart').getContext('2d');
+            if (revenueChartInstance) revenueChartInstance.destroy();
+            revenueChartInstance = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Clearance', 'Indigency', 'Residency', 'Business', 'Jobseeker'],
+                    datasets: [{
+                        label: 'Fees Collected (₱)',
+                        data: collectedByService,
+                        backgroundColor: '#059669',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Audit Trail & Toast Notifications
+        function addAuditLog(actor, action, type = 'info') {
+            appState.auditLogs.unshift({
+                time: formatTimestamp(),
+                actor,
+                action,
+                type
+            });
+        }
+
+        function renderAuditLogs() {
+            const list = document.getElementById('auditLogList');
+            if (appState.auditLogs.length === 0) {
+                list.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No administrative transactions recorded yet.</div>`;
+                return;
+            }
+
+            list.innerHTML = appState.auditLogs.map(log => {
+                const dotColor = log.type === 'success' ? 'bg-emerald-600' : (log.type === 'danger' ? 'bg-rose-600' : 'bg-civic-800');
+                return `
+                    <div class="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
+                            <span class="font-bold text-slate-800">${log.actor}:</span>
+                            <span class="text-slate-600">${log.action}</span>
+                        </div>
+                        <span class="font-mono text-[11px] text-slate-400 shrink-0">${log.time}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const border = type === 'success' ? 'border-emerald-500' : 'border-amber-400';
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-amber-400';
+
+            toast.className = `pointer-events-auto bg-civic-900 ${border} text-white border-l-4 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-xs font-medium transition-all duration-300`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icon} text-base"></i>
+                <span class="flex-1">${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
+
